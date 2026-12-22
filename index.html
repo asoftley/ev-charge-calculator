@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EV charge calculator</title>
+<meta name="description" content="Find out whether your electric car will finish charging before off-peak electricity ends. Works offline.">
+<meta name="theme-color" content="#0a4fd6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EV charge">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#10182b;--soft:#536078;--line:#8390a8;--fill:#e8eefc;--blue:#0a4fd6;--link:#0a4fd6;--red:#c22a1c}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1220;--ink:#eef2fb;--soft:#a9b5cc;--line:#5d6b86;--fill:#1c2740;--blue:#0b43b3;--link:#8db4ff;--red:#a62417}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+header,main{padding:20px max(16px,calc(50vw - 300px),env(safe-area-inset-right)) 20px max(16px,calc(50vw - 300px),env(safe-area-inset-left))}
+header{background:var(--blue);color:#fff;padding-top:calc(16px + env(safe-area-inset-top))}header.bad{background:var(--red)}
+main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+h1{font-size:16px;font-weight:600;margin:0}
+#verdict{font-size:clamp(32px,9vw,46px);font-weight:800;line-height:1.05;margin:10px 0 6px}
+#detail{margin:0;min-height:3em}
+.bat{position:relative;height:104px;margin:18px 12px 0 0;border:4px solid #fff;border-radius:16px;padding:5px}
+.bat::after{content:"";position:absolute;right:-13px;top:30px;width:9px;height:36px;background:#fff;border-radius:0 6px 6px 0}
+.cells{position:relative;height:100%;border-radius:7px;overflow:hidden}
+.cells i{position:absolute;top:0;bottom:0;left:0}
+#add{background:repeating-linear-gradient(90deg,#ffffff8c 0 10px,#ffffff66 10px 20px)}#have{background:#fff}
+#mark{position:absolute;top:0;bottom:0;border-left:3px dashed #fff}
+.nums{display:flex;justify-content:space-between;gap:12px;margin-top:12px}
+.nums b{display:block;font-size:24px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums}
+.nums span{font-size:14px}
+h2{font-size:20px;margin:30px 0 10px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center}
+.lab{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px}
+output{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+button{font-weight:600;padding:6px 14px;cursor:pointer;touch-action:manipulation}button:disabled{opacity:.6;cursor:default}
+.row button{padding:0;font-size:22px}
+button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+select,input:not([type=range]){width:100%;padding:8px 10px}
+input[type=range]{width:100%;accent-color:var(--link);border:0;background:none;padding:0;margin:0}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts button{flex:1 1 auto}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;align-items:end}
+label{display:block;font-weight:600}label input,label select{margin-top:4px;font-weight:400}
+#max{width:100%;margin-top:18px;background:var(--fill);border-color:transparent;color:var(--link)}
+.note{color:var(--soft);font-size:14px;margin:8px 0}
+.warn{background:var(--fill);color:var(--ink);padding:10px 12px;border-radius:10px;font-size:15px;margin:12px 0}
+details{margin-top:24px;border-top:1px solid var(--line)}details+details{margin-top:8px}summary{padding:14px 0;font-weight:600;cursor:pointer}
+a{color:var(--link)}[hidden]{display:none!important}
+</style></head><body>
+<header id="top"><h1 id="title">EV charge calculator</h1>
+<div aria-live="polite"><p id="verdict"></p><p id="detail"></p></div>
+<div class="bat" aria-hidden="true"><div class="cells"><i id="add"></i><i id="have"></i><span id="mark"></span></div></div>
+<div class="nums"><div><span>Charging time</span><b id="dur"></b></div><div><span>Finishes</span><b id="fin"></b></div><div><span>Off-peak limit</span><b id="lim"></b></div></div>
+</header>
+<main>
+<div class="lab"><label for="cur">Battery now</label><output id="curO" for="cur"></output></div>
+<div class="row"><button data-step="cur,-1" aria-label="Battery now, down 1%">−</button><input type="range" id="cur" min="0" max="100"><button data-step="cur,1" aria-label="Battery now, up 1%">+</button></div>
+<div class="lab"><label for="tgt">Charge target</label><output id="tgtO" for="tgt"></output></div>
+<div class="row"><button data-step="tgt,-1" aria-label="Charge target, down 1%">−</button><input type="range" id="tgt" min="0" max="100"><button data-step="tgt,1" aria-label="Charge target, up 1%">+</button></div>
+<button id="max"></button>
+<h2>Start charging</h2>
+<div class="opts"><button data-mode="off">When off-peak starts</button><button data-mode="now">Now</button></div>
+
+<h2>Your car</h2>
+<label for="car">Make and version</label><select id="car"></select>
+<label id="nameRow" style="margin-top:12px">Your car's name<input type="text" id="name" maxlength="40" autocomplete="off" placeholder="For example, Dad's Leaf"></label>
+<div class="two"><label>Usable battery, kWh<input type="number" inputmode="decimal" step="0.1" id="cap"></label><label>Car's AC limit, kW<input type="number" inputmode="decimal" step="0.1" id="ac"></label></div>
+<p class="warn" id="acwarn">This car's AC limit isn't confirmed, so 7.4 kW is assumed. Check the handbook and correct it here if yours is different.</p>
+<p class="warn" id="custom">Enter the usable battery size and AC charging limit from your car's handbook or specification.</p>
+<p class="note">Battery sizes change between model years. If yours differs, edit the figures and they'll be remembered for that car.</p>
+
+<h2>Off-peak hours</h2>
+<div class="two" style="margin-top:0"><label>Starts<input type="time" id="from"></label><label>Ends<input type="time" id="to"></label></div>
+<p class="warn" id="sample">23:30 to 05:30 is only an example. Set the hours for your own tariff.</p>
+<h2>Charger output</h2>
+<div class="opts"><button data-kw="2.3">2.3 kW</button><button data-kw="3.6">3.6 kW</button><button data-kw="7.4">7.4 kW</button><button data-kw="11">11 kW</button><button data-kw="22">22 kW</button></div>
+<div class="two"><label>Output, kW<input type="number" inputmode="decimal" step="0.1" id="kw"></label><label>Safety margin, minutes<input type="number" inputmode="numeric" id="buf"></label></div>
+<p class="note" id="limit"></p>
+<p class="note">A charger sold as 7 kW is normally 7.4. Outputs of 11 and 22 kW need a three-phase supply, which few UK homes have.</p>
+
+<details><summary>Match it to a real charge</summary>
+<label>Efficiency, %<input type="number" inputmode="numeric" id="eff"></label>
+<p class="note">This is the share of the charger's power that reaches the battery. 90% is a cautious starting estimate. To improve it, enter one real charge, using the car and output set above.</p>
+<div class="two"><label>Began at, %<input type="number" inputmode="numeric" id="ca"></label><label>Ended at, %<input type="number" inputmode="numeric" id="cb"></label><label>Hours<input type="number" inputmode="numeric" id="ch"></label><label>Minutes<input type="number" inputmode="numeric" id="cm"></label></div>
+<button id="cal" style="margin-top:12px">Work out efficiency</button><p class="note" id="calmsg" role="status"></p>
+</details>
+<details><summary>Put it on your phone</summary>
+<p><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.</p>
+<p><b>Android:</b> open this page in Chrome, open the menu, then choose Add to Home screen or Install app.</p>
+<p>Open it once from the new icon while you're online, then set your car and tariff there.</p>
+</details>
+<p class="note" id="offline" role="status">Not yet saved for offline use.</p>
+<p class="note">Times are estimates. Charging slows close to 100%, and cold weather or other loads on your home supply can slow it too. Your settings stay on this device. Battery figures come from <a href="https://ev-database.org/uk/">EV Database</a>, December 2026.</p>
+</main>
+<script src="cars.js"></script>
+<script src="app.js"></script>
+</body></html>
