@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the device so it opens without a connection.
 // After changing any file, raise the number so phones fetch the new version.
-const CACHE = 'ev-charge-calculator-v1';
+const CACHE = 'ev-charge-calculator-v2';
 const FILES = ['./', 'index.html', 'app.js', 'cars.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

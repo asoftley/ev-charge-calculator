@@ -87,7 +87,7 @@ function fields() {
 function pickCar(id) {
   const c = findCar(id), own = S.cars[id] || {};
   S.car = c ? id : OTHER;
-  const base = c ? { cap: c[2], ac: c[3] || 7.4, eff: 90 } : { cap: NaN, ac: 7.4, eff: 90 };
+  const base = c ? { cap: c[2], ac: c[3] || 6.6, eff: 90 } : { cap: NaN, ac: 6.6, eff: 90 };
   for (const k of PER_CAR) S[k] = isNum(own[k]) ? own[k] : base[k];
 }
 function setCarValue(k, v) { S[k] = v; (S.cars[S.car] ||= {})[k] = v; }
